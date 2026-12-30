@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fish</title>
+<script src="web/model.js"></script>
+<script src="web/fish.js"></script>
+<style>
+  :root {
+    --bg: #0f1a14; --panel: #17251d; --panel2: #1e3026; --line: #2c4436;
+    --text: #e8efe9; --muted: #93a89a; --felt: #1f5c3d; --felt-edge: #164530;
+    --us: #4aa3ff; --us-bg: #12304d; --them: #ff7a6b; --them-bg: #4a1f1b;
+    --ok: #5fd18b; --bad: #ff6b6b; --gold: #f2c14e;
+    --card: #fbfaf6; --card-red: #c8323a; --card-black: #1d1d22;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .hidden { display: none !important; }
+
+  /* ---------- menu ---------- */
+  #menu { max-width: 720px; margin: 40px auto; padding: 0 20px; }
+  #menu h1 { font-size: 44px; margin: 0; letter-spacing: 1px; }
+  #menu .tag { color: var(--muted); margin: 4px 0 28px; }
+  .opt { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+         padding: 14px 16px; margin-bottom: 12px; }
+  .opt .label { font-weight: 600; margin-bottom: 8px; }
+  .opt .help { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg button { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px;
+                padding: 7px 12px; }
+  .seg button.on { background: var(--gold); color: #1b1400; border-color: var(--gold); font-weight: 600; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  details.opt summary { cursor: pointer; font-weight: 600; }
+  .field { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .field label { width: 110px; color: var(--muted); }
+  .field input, .field select { flex: 1; background: var(--panel2); color: var(--text);
+         border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; font: inherit; }
+  .big { background: var(--gold); color: #1b1400; border: 0; border-radius: 10px;
+         padding: 13px 26px; font-size: 17px; font-weight: 700; margin-top: 8px; }
+
+  /* ---------- game ---------- */
+  #game { display: grid; grid-template-columns: 1fr 320px; grid-template-rows: auto 1fr auto;
+          height: 100vh; gap: 0; }
+  #bar { grid-column: 1 / 3; display: flex; align-items: center; gap: 14px; padding: 10px 16px;
+         background: var(--panel); border-bottom: 1px solid var(--line); }
+  #bar .score { font-size: 18px; font-weight: 700; }
+  #bar .us { color: var(--us); } #bar .them { color: var(--them); }
+  #bar .sp { flex: 1; }
+  .btn { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; }
+  .btn:hover { border-color: var(--muted); }
+  .btn.primary { background: var(--gold); color: #1b1400; border-color: var(--gold); font-weight: 700; }
+  .btn:disabled { opacity: .4; cursor: default; }
+  #bar select { background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+                border-radius: 8px; padding: 5px; font: inherit; }
+  .pill { font-size: 13px; color: var(--muted); }
+  .pill b { color: var(--text); }
+
+  #tablewrap { position: relative; padding: 14px; overflow: hidden; min-height: 420px; }
+  #table { position: absolute; inset: 14px; }
+  #felt { position: absolute; left: 13%; right: 13%; top: 14%; bottom: 14%; border-radius: 200px;
+          background: var(--felt); border: 10px solid var(--felt-edge); }
+  #center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+            text-align: center; width: 58%; z-index: 6; }
+  #banner { min-height: 48px; font-size: 16px; margin: 0 auto 10px; display: inline-block; padding: 4px 14px;
+            background: var(--felt); border-radius: 10px; }
+  #banner .big2 { font-size: 20px; font-weight: 700; }
+  .sets { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; }
+  .setchip { font-size: 12px; padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25);
+             color: #dfe9e2; background: rgba(0,0,0,.18); }
+  .setchip.t0 { background: var(--us-bg); border-color: var(--us); color: #cfe6ff; }
+  .setchip.t1 { background: var(--them-bg); border-color: var(--them); color: #ffd9d4; }
+  #arrows { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+
+  .seat { position: absolute; transform: translate(-50%, -50%); width: 190px; background: var(--panel);
+          border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; transition: box-shadow .2s, border-color .2s; }
+  .seat .who { font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  .seat .kind { color: var(--muted); font-size: 12px; }
+  .seat.t0 { border-top: 5px solid var(--us); } .seat.t1 { border-top: 5px solid var(--them); }
+  .seat.turn { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(242,193,78,.35), 0 0 24px rgba(242,193,78,.35); }
+  .seat.pick { cursor: pointer; border-color: var(--them); box-shadow: 0 0 0 3px rgba(255,122,107,.35); }
+  .seat.picked { border-color: var(--gold); background: var(--panel2); }
+  .seat.empty { opacity: .45; }
+  .backs { display: flex; margin-top: 6px; height: 34px; }
+  .back { width: 22px; height: 32px; border-radius: 4px; margin-right: -12px; border: 1px solid #fff4;
+          background: repeating-linear-gradient(45deg, #3b5bab 0 4px, #2e4a8f 4px 8px); }
+  .count { margin-left: 18px; align-self: center; color: var(--muted); font-size: 13px; }
+  .minis { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 6px; }
+  .thinking { font-size: 12px; color: var(--gold); }
+
+  .card { width: 54px; height: 78px; border-radius: 7px; background: var(--card); color: var(--card-black);
+          position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+          border: 1px solid #0003; box-shadow: 0 2px 4px #0005; font-weight: 700; user-select: none; }
+  .card .r { position: absolute; top: 3px; left: 5px; font-size: 14px; line-height: 1; }
+  .card .s { font-size: 26px; line-height: 1; }
+  .card.red { color: var(--card-red); }
+  .card.mini { width: 30px; height: 40px; border-radius: 4px; }
+  .card.mini .r { font-size: 10px; top: 2px; left: 3px; } .card.mini .s { font-size: 14px; margin-top: 8px; }
+  .card.small { width: 40px; height: 58px; border-radius: 5px; }
+  .card.small .r { font-size: 12px; top: 2px; left: 4px; } .card.small .s { font-size: 19px; margin-top: 6px; }
+  .card.click { cursor: pointer; transition: transform .1s; } .card.click:hover { transform: translateY(-4px); }
+  .card .pct { position: absolute; bottom: -18px; left: 0; right: 0; text-align: center; font-size: 11px;
+               color: var(--gold); font-weight: 600; }
+  .card.new { outline: 3px solid var(--gold); }
+
+  #log { grid-row: 2 / 4; grid-column: 2; background: var(--panel); border-left: 1px solid var(--line);
+         display: flex; flex-direction: column; min-height: 0; }
+  #log h3 { margin: 0; padding: 12px 14px; font-size: 14px; border-bottom: 1px solid var(--line); }
+  #logbody { overflow-y: auto; padding: 6px 10px; flex: 1; font-size: 13px; }
+  .le { padding: 5px 4px; border-bottom: 1px solid #ffffff0d; }
+  .le .n { color: var(--muted); display: inline-block; width: 26px; }
+  .le .yes { color: var(--ok); font-weight: 700; } .le .no { color: var(--muted); }
+  .le .own { color: var(--muted); font-size: 12px; margin-left: 26px; }
+  .p0c { color: var(--us); font-weight: 700; } .p1c { color: var(--them); font-weight: 700; }
+
+  #bottom { grid-column: 1; background: var(--panel); border-top: 1px solid var(--line); padding: 10px 16px 14px;
+            max-height: 46vh; overflow-y: auto; }
+  #handrow { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; min-height: 90px; }
+  .grp { display: flex; flex-direction: column; gap: 4px; }
+  .grp .gl { font-size: 11px; color: var(--muted); }
+  .grp .gc { display: flex; gap: 4px; }
+  #actions { margin-top: 10px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 8px; align-items: center; }
+  .tabs .msg { color: var(--muted); margin-left: 8px; }
+  .tabs .warn { color: var(--gold); font-weight: 600; margin-left: 8px; }
+  .askcards { display: flex; flex-wrap: wrap; gap: 14px; padding-bottom: 18px; }
+  .claimrow { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-start; }
+  .cc { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .cc .who { display: flex; gap: 3px; }
+  .cc .who button { font-size: 12px; padding: 3px 7px; border-radius: 6px; background: var(--panel2);
+                    border: 1px solid var(--line); }
+  .cc .who button.on { background: var(--us); color: #001a33; border-color: var(--us); font-weight: 700; }
+  .cc .who .mine { font-size: 12px; color: var(--muted); padding: 3px 0; }
+  .waiting { color: var(--muted); padding: 8px 0; }
+
+  #over { position: fixed; inset: 0; z-index: 100; background: #000a; display: flex; align-items: center; justify-content: center; }
+  #over .box { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 28px 36px;
+               text-align: center; min-width: 340px; }
+  #over h2 { margin: 0 0 8px; font-size: 30px; }
+  #toast { position: fixed; z-index: 101; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--bad);
+           color: #200; padding: 10px 16px; border-radius: 10px; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div id="menu">
+  <h1>Fish</h1>
+  <div class="tag">Six players, two teams, nine sets. Ask, deduce, claim.</div>
+  <div id="opts"></div>
+  <details class="opt" id="adv">
+    <summary>Advanced</summary>
+    <div class="field"><label>Move cap</label><input id="o-cap" type="number" min="20" max="400" value="100"></div>
+    <div class="field"><label>Seed</label><input id="o-seed" placeholder="random"></div>
+  </details>
+  <button class="big" id="startbtn">Start game</button>
+</div>
+
+<div id="game" class="hidden">
+  <div id="bar">
+    <button class="btn" id="b-menu">Menu</button>
+    <span class="score"><span class="us" id="sc0">0</span> : <span class="them" id="sc1">0</span></span>
+    <span class="pill" id="teamlbl"></span>
+    <span class="pill">Moves before forced claims: <b id="left">100</b></span>
+    <span class="sp"></span>
+    <span class="pill">AI speed</span>
+    <select id="b-speed">
+      <option value="1600">Slow</option><option value="800">Normal</option>
+      <option value="300">Fast</option><option value="0">Instant</option>
+    </select>
+    <button class="btn" id="b-pause">Pause</button>
+    <button class="btn" id="b-again">New game</button>
+  </div>
+  <div id="tablewrap">
+    <div id="table">
+      <div id="felt"></div>
+      <svg id="arrows"></svg>
+      <div id="center"><div id="banner"></div><div class="sets" id="sets"></div></div>
+    </div>
+  </div>
+  <div id="log"><h3>History</h3><div id="logbody"></div></div>
+  <div id="bottom">
+    <div id="handrow"></div>
+    <div id="actions"></div>
+  </div>
+</div>
+
+<div id="over" class="hidden"><div class="box">
+  <h2 id="ov-title"></h2><div id="ov-sub" style="color:var(--muted);margin-bottom:18px"></div>
+  <button class="btn primary" id="ov-again">Play again</button>
+  <button class="btn" id="ov-close">Look at the table</button>
+  <button class="btn" id="ov-menu">Menu</button>
+</div></div>
+<div id="toast" class="hidden"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const SUIT = { S: "♠", H: "♥", D: "♦", C: "♣" };
+const POS = [[50, 86], [11, 66], [11, 26], [50, 12], [89, 26], [89, 66]];   // seat x%, y%
+const S = { meta: null, st: null, gen: 0, paused: false, sel: {}, lastSeen: 0,
+            opts: { mode: "play", teammates: "ai", opponents: "ai", start: "random", speed: "800", hints: "off" } };
+
+const MENU = [
+  { key: "mode", label: "Mode", choices: [["play", "Play"], ["watch", "Watch six AIs"]],
+    help: "Watch mode shows every hand face up." },
+  { key: "teammates", label: "Your teammates (P2, P4)", kinds: true },
+  { key: "opponents", label: "Opponents (P1, P3, P5)", kinds: true },
+  { key: "start", label: "Who starts", choices: [["random", "Random"], ["you", "You (P0)"]] },
+  { key: "speed", label: "AI speed", choices: [["1600", "Slow"], ["800", "Normal"], ["300", "Fast"], ["0", "Instant"]] },
+  { key: "hints", label: "Hints", choices: [["off", "Off"], ["on", "Show the network's guesses"]],
+    help: "Shows how likely each opponent is to hold a card, according to the trained belief model watching from your seat." },
+];
+
+/* Everything runs in the page: web/fish.js has the game, the bots and the network,
+   web/model.js has the trained weights. api() keeps the old server-style interface. */
+let NET = null, SESSION = null;
+async function api(path, body) {
+  if (path === "/api/meta")
+    return { cards: Fish.CARD_NAMES, sets: Fish.SET_NAMES, kinds: Fish.KINDS };
+  if (path === "/api/new") SESSION = new Fish.Session(NET, body);
+  else if (path === "/api/step") SESSION.step();
+  else if (path === "/api/act") SESSION.act(body);
+  return SESSION.state();
+}
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.remove("hidden"); setTimeout(() => t.classList.add("hidden"), 2600); }
+function save() { try { localStorage.setItem("fish-opts", JSON.stringify(S.opts)); } catch (e) {} }
+function load() { try { Object.assign(S.opts, JSON.parse(localStorage.getItem("fish-opts") || "{}")); } catch (e) {} }
+
+/* ---------------- cards ---------------- */
+function cardParts(c) {
+  const n = S.meta.cards[c];
+  if (n.startsWith("Jk")) return { r: "Jkr", s: "★", red: n === "JkR" };
+  const s = n.slice(-1);
+  return { r: n.slice(0, -1), s, red: s === "♥" || s === "♦" };
+}
+function cardEl(c, cls = "") {
+  const p = cardParts(c);
+  const d = document.createElement("div");
+  d.className = "card " + cls + (p.red ? " red" : "");
+  d.innerHTML = `<span class="r">${p.r}</span><span class="s">${p.s}</span>`;
+  d.title = S.meta.cards[c];
+  return d;
+}
+function setName(s) {
+  const n = S.meta.sets[s];
+  if (n.startsWith("8s")) return "8s + jokers";
+  const [lvl, suit] = n.split(" ");
+  return (lvl === "low" ? "Low " : "High ") + SUIT[suit];
+}
+function cname(c) { return S.meta.cards[c].replace("JkR", "red joker").replace("JkB", "black joker"); }
+function pname(s) { return `<span class="p${s % 2}c">P${s}</span>`; }
+
+/* ---------------- menu ---------------- */
+function buildMenu() {
+  const box = $("opts"); box.innerHTML = "";
+  for (const m of MENU) {
+    const choices = m.kinds ? Object.entries(S.meta.kinds) : m.choices;
+    const d = document.createElement("div"); d.className = "opt";
+    d.innerHTML = `<div class="label">${m.label}</div><div class="seg"></div>` + (m.help ? `<div class="help">${m.help}</div>` : "");
+    const seg = d.querySelector(".seg");
+    for (const [v, txt] of choices) {
+      const b = document.createElement("button");
+      b.textContent = txt; b.className = S.opts[m.key] === v ? "on" : "";
+      b.onclick = () => { S.opts[m.key] = v; save(); buildMenu(); };
+      seg.appendChild(b);
+    }
+    box.appendChild(d);
+  }
+}
+
+async function startGame() {
+  const o = { ...S.opts, hints: S.opts.hints === "on",
+              max_events: +$("o-cap").value || 100, seed: $("o-seed").value };
+  try { S.st = await api("/api/new", o); } catch (e) { return toast(e.message); }
+  $("b-speed").value = S.opts.speed;
+  S.paused = false; $("b-pause").textContent = "Pause";
+  S.sel = {}; S.lastSeen = 0;
+  $("menu").classList.add("hidden"); $("game").classList.remove("hidden"); $("over").classList.add("hidden");
+  $("b-pause").classList.toggle("hidden", !S.st.watch);
+  S.gen++; loop(S.gen);
+}
+
+/* ---------------- game loop ---------------- */
+function loop(gen) {
+  if (gen !== S.gen) return;
+  render();
+  const st = S.st;
+  if (st.done) { setTimeout(() => { if (gen === S.gen) showOver(); }, 600); return; }
+  if (st.your_turn || S.paused) return;
+  const delay = +$("b-speed").value;
+  setTimeout(async () => {
+    if (gen !== S.gen || S.paused) return;
+    try { S.st = await api("/api/step", {}); } catch (e) { return toast(e.message); }
+    loop(gen);
+  }, delay);
+}
+
+async function act(a) {
+  try { S.st = await api("/api/act", a); } catch (e) { return toast(e.message); }
+  S.sel = {}; loop(S.gen);
+}
+
+/* ---------------- rendering ---------------- */
+function render() {
+  const st = S.st;
+  const me = st.watch ? null : 0;
+  $("sc0").textContent = st.scores[0]; $("sc1").textContent = st.scores[1];
+  $("left").textContent = st.events_left;
+  $("teamlbl").innerHTML = st.watch
+    ? `P0·P2·P4 <span style="color:var(--us)">■</span> vs P1·P3·P5 <span style="color:var(--them)">■</span>`
+    : `Your team <span style="color:var(--us)">■</span> vs opponents <span style="color:var(--them)">■</span>`;
+  $("bottom").classList.toggle("hidden", st.watch);
+  $("log").style.gridRow = st.watch ? "2 / 3" : "2 / 4";
+  renderSeats(); renderCenter(); renderLog(); renderHand(); renderActions();
+  requestAnimationFrame(drawArrow);
+}
+
+function renderSeats() {
+  const st = S.st, tbl = $("table");
+  tbl.querySelectorAll(".seat").forEach(e => e.remove());
+  const picking = st.your_turn && (S.sel.mode || "ask") === "ask" && !st.forced;
+  for (let s = 0; s < 6; s++) {
+    const info = st.seats[s];
+    const d = document.createElement("div");
+    d.className = `seat t${s % 2}` + (st.current === s && !st.done ? " turn" : "") + (st.sizes[s] === 0 ? " empty" : "");
+    d.id = "seat" + s;
+    d.style.left = POS[s][0] + "%"; d.style.top = POS[s][1] + "%";
+    const isTarget = picking && (st.ask_targets || []).includes(s);
+    if (isTarget) { d.classList.add(S.sel.target === s ? "picked" : "pick"); d.onclick = () => { S.sel.target = s; S.sel.mode = "ask"; render(); }; }
+    const thinking = st.current === s && !st.done && !st.your_turn ? `<span class="thinking">thinking…</span>` : "";
+    d.innerHTML = `<div class="who"><span>P${s}${info.kind === "you" ? " · You" : ""}</span>${thinking}</div>
+                   <div class="kind">${info.kind === "you" ? (s % 2 ? "" : "Your seat") : info.name}</div>`;
+    const hand = st.hands[s];
+    if (hand && !(s === 0 && !st.watch)) {
+      const m = document.createElement("div"); m.className = "minis";
+      hand.forEach(c => m.appendChild(cardEl(c, "mini")));
+      if (!hand.length) m.innerHTML = `<span class="count" style="margin:0">no cards</span>`;
+      d.appendChild(m);
+    } else {
+      const b = document.createElement("div"); b.className = "backs";
+      for (let i = 0; i < Math.min(st.sizes[s], 9); i++) b.innerHTML += `<div class="back"></div>`;
+      b.innerHTML += `<span class="count">${st.sizes[s]} card${st.sizes[s] === 1 ? "" : "s"}</span>`;
+      d.appendChild(b);
+    }
+    tbl.appendChild(d);
+  }
+}
+
+function renderCenter() {
+  const st = S.st, ev = st.events[st.events.length - 1];
+  let html = "";
+  if (!ev) html = `<div class="big2">P${st.current} starts</div>`;
+  else if (ev.type === "ask")
+    html = `<div class="big2">${pname(ev.asker)} → ${pname(ev.target)}: ${cname(ev.card)}?</div>
+            <div class="${ev.success ? "yes" : "no"}" style="color:${ev.success ? "var(--ok)" : "var(--muted)"}">
+            ${ev.success ? "Yes, handed over" : "No. Turn passes to P" + ev.target}</div>`;
+  else
+    html = `<div class="big2">${pname(ev.claimer)} claims ${setName(ev.set)}</div>
+            <div style="color:${ev.success ? "var(--ok)" : "var(--bad)"};font-weight:700">
+            ${ev.success ? "Correct, point for P" + ev.claimer + "'s team" : "Wrong, point to the other team"}</div>`;
+  if (st.forced && !st.done) html += `<div style="color:var(--gold);font-size:13px;margin-top:4px">Move cap reached: claims only</div>`;
+  $("banner").innerHTML = html;
+  $("sets").innerHTML = st.claimed.map((t, s) =>
+    `<span class="setchip ${t === -1 ? "" : "t" + t}">${setName(s)}</span>`).join("");
+}
+
+function drawArrow() {
+  const svg = $("arrows"), st = S.st; svg.innerHTML = "";
+  const ev = st.events[st.events.length - 1];
+  if (!ev || ev.type !== "ask") return;
+  const r = $("table").getBoundingClientRect();
+  const c = s => { const b = $("seat" + s).getBoundingClientRect(); return [b.left + b.width / 2 - r.left, b.top + b.height / 2 - r.top]; };
+  const [x1, y1] = c(ev.asker), [x2, y2] = c(ev.target);
+  const col = ev.success ? "#5fd18b" : "#93a89a";
+  const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1;
+  const sx = x1 + dx / L * 70, sy = y1 + dy / L * 45, ex = x2 - dx / L * 100, ey = y2 - dy / L * 60;
+  svg.setAttribute("viewBox", `0 0 ${r.width} ${r.height}`);
+  svg.innerHTML = `<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M1 1L9 5L1 9z" fill="${col}"/></marker></defs>
+    <line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="3" stroke-dasharray="${ev.success ? "" : "8 6"}" marker-end="url(#ah)"/>`;
+}
+
+function renderLog() {
+  const st = S.st, body = $("logbody");
+  const atBottom = body.scrollTop + body.clientHeight >= body.scrollHeight - 30;
+  body.innerHTML = st.events.map((ev, i) => {
+    if (ev.type === "ask")
+      return `<div class="le"><span class="n">${i + 1}</span>${pname(ev.asker)} asks ${pname(ev.target)} for <b>${cname(ev.card)}</b>
+              <span class="${ev.success ? "yes" : "no"}">${ev.success ? "yes" : "no"}</span></div>`;
+    const own = Object.entries(ev.owners).map(([c, o]) => `${cname(+c)}@P${o}`).join(", ");
+    return `<div class="le"><span class="n">${i + 1}</span>${pname(ev.claimer)} claims <b>${setName(ev.set)}</b>
+            <span style="color:${ev.success ? "var(--ok)" : "var(--bad)"};font-weight:700">${ev.success ? "correct" : "wrong"}</span>
+            <div class="own">${own}</div></div>`;
+  }).join("") || `<div class="le" style="color:var(--muted)">No moves yet.</div>`;
+  if (atBottom) body.scrollTop = body.scrollHeight;
+}
+
+function renderHand() {
+  const st = S.st, row = $("handrow"); row.innerHTML = "";
+  if (st.watch) { row.innerHTML = `<div class="waiting">Watching. Every hand is shown at its seat.</div>`; return; }
+  const hand = st.hands[0] || [];
+  const last = st.events[st.events.length - 1];
+  const got = last && last.type === "ask" && last.success && last.asker === 0 ? last.card : -1;
+  const by = {};
+  hand.forEach(c => (by[Math.floor(c / 6)] ||= []).push(c));
+  for (const s of Object.keys(by)) {
+    const g = document.createElement("div"); g.className = "grp";
+    g.innerHTML = `<div class="gl">${setName(+s)}</div><div class="gc"></div>`;
+    by[s].forEach(c => g.querySelector(".gc").appendChild(cardEl(c, c === got ? "new" : "")));
+    row.appendChild(g);
+  }
+  if (!hand.length) row.innerHTML = `<div class="waiting">You have no cards left. Your teammates play on.</div>`;
+}
+
+function renderActions() {
+  const st = S.st, box = $("actions"); box.innerHTML = "";
+  if (st.watch || st.done) return;
+  if (!st.your_turn) { box.innerHTML = `<div class="waiting">Waiting for P${st.current}…</div>`; return; }
+  const mode = st.forced ? "claim" : (S.sel.mode || "ask");
+  const tabs = document.createElement("div"); tabs.className = "tabs";
+  const tb = (m, txt) => { const b = document.createElement("button"); b.className = "btn" + (mode === m ? " primary" : "");
+    b.textContent = txt; b.disabled = m === "ask" && st.forced; b.onclick = () => { S.sel = { mode: m }; render(); }; return b; };
+  tabs.appendChild(tb("ask", "Ask for a card")); tabs.appendChild(tb("claim", "Claim a set"));
+  const msg = document.createElement("span");
+  msg.className = st.forced ? "warn" : "msg";
+  msg.textContent = st.forced ? "Move cap reached: you must claim." :
+    mode === "ask" ? (S.sel.target == null ? "Your turn: click an opponent's seat (or a button below)." : `Asking P${S.sel.target}: click a card.`) :
+    "Pick a set, then say which teammate holds each card you don't.";
+  tabs.appendChild(msg); box.appendChild(tabs);
+  if (mode === "ask") renderAsk(box); else renderClaim(box);
+}
+
+function renderAsk(box) {
+  const st = S.st;
+  const tsel = document.createElement("div"); tsel.className = "tabs";
+  for (const t of st.ask_targets) {
+    const b = document.createElement("button"); b.className = "btn" + (S.sel.target === t ? " primary" : "");
+    b.innerHTML = `Ask P${t}`; b.onclick = () => { S.sel.target = t; render(); }; tsel.appendChild(b);
+  }
+  box.appendChild(tsel);
+  const grid = document.createElement("div"); grid.className = "askcards";
+  const by = {};
+  st.ask_cards.forEach(c => (by[Math.floor(c / 6)] ||= []).push(c));
+  for (const s of Object.keys(by)) {
+    const g = document.createElement("div"); g.className = "grp";
+    g.innerHTML = `<div class="gl">${setName(+s)}</div><div class="gc"></div>`;
+    for (const c of by[s]) {
+      const el = cardEl(c, "small" + (S.sel.target != null ? " click" : ""));
+      if (st.hints && S.sel.target != null) el.innerHTML += `<span class="pct">${Math.round(st.hints[c][S.sel.target] * 100)}%</span>`;
+      el.onclick = () => {
+        if (S.sel.target == null) return toast("Pick an opponent first");
+        act({ type: "ask", target: S.sel.target, card: c });
+      };
+      g.querySelector(".gc").appendChild(el);
+    }
+    grid.appendChild(g);
+  }
+  box.appendChild(grid);
+}
+
+function renderClaim(box) {
+  const st = S.st, mine = new Set(st.hands[0] || []);
+  const ssel = document.createElement("div"); ssel.className = "tabs";
+  for (const s of st.claimable) {
+    const b = document.createElement("button"); b.className = "btn" + (S.sel.set === s ? " primary" : "");
+    b.textContent = setName(s);
+    b.onclick = () => {
+      S.sel = { mode: "claim", set: s, assign: {} };
+      for (let k = 0; k < 6; k++) {
+        const c = s * 6 + k;
+        if (mine.has(c)) S.sel.assign[c] = 0;
+        else if (st.hints) S.sel.assign[c] = st.hints[c][2] >= st.hints[c][4] ? 2 : 4;
+      }
+      render();
+    };
+    ssel.appendChild(b);
+  }
+  box.appendChild(ssel);
+  if (S.sel.set == null) return;
+  const row = document.createElement("div"); row.className = "claimrow";
+  for (let k = 0; k < 6; k++) {
+    const c = S.sel.set * 6 + k;
+    const cc = document.createElement("div"); cc.className = "cc";
+    cc.appendChild(cardEl(c));
+    const who = document.createElement("div"); who.className = "who";
+    if (mine.has(c)) who.innerHTML = `<span class="mine">You</span>`;
+    else for (const p of [2, 4]) {
+      const b = document.createElement("button"); b.className = S.sel.assign[c] === p ? "on" : "";
+      b.textContent = `P${p}` + (st.hints ? ` ${Math.round(st.hints[c][p] * 100)}%` : "");
+      b.onclick = () => { S.sel.assign[c] = p; render(); };
+      who.appendChild(b);
+    }
+    cc.appendChild(who); row.appendChild(cc);
+  }
+  const ready = Object.keys(S.sel.assign).length === 6;
+  const go = document.createElement("button"); go.className = "btn primary"; go.style.alignSelf = "center";
+  go.textContent = `Claim ${setName(S.sel.set)}`; go.disabled = !ready;
+  go.onclick = () => act({ type: "claim", set: S.sel.set, assign: S.sel.assign });
+  row.appendChild(go);
+  if (st.hints) {
+    const note = document.createElement("div"); note.className = "waiting"; note.style.width = "100%";
+    const tot = Array.from({ length: 6 }, (_, k) => S.sel.set * 6 + k).filter(c => !mine.has(c))
+      .reduce((p, c) => p * (st.hints[c][S.sel.assign[c]] ?? 0), 1);
+    const pc = tot * 100;
+    note.textContent = `The network estimates this exact claim is right with ${pc < 1 ? "under 1" : Math.round(pc)}% probability.`;
+    row.appendChild(note);
+  }
+  box.appendChild(row);
+}
+
+function showOver() {
+  const st = S.st, w = st.scores[0] > st.scores[1] ? 0 : 1;
+  $("ov-title").textContent = st.watch ? `Team ${w === 0 ? "P0·P2·P4" : "P1·P3·P5"} wins` : (w === 0 ? "You win!" : "You lose");
+  $("ov-sub").textContent = `Final score ${st.scores[0]} : ${st.scores[1]} · seed ${st.seed}`;
+  $("over").classList.remove("hidden");
+}
+
+/* ---------------- wiring ---------------- */
+$("startbtn").onclick = startGame;
+$("b-again").onclick = startGame;
+$("ov-again").onclick = startGame;
+$("ov-close").onclick = () => $("over").classList.add("hidden");
+const toMenu = () => { S.gen++; $("game").classList.add("hidden"); $("over").classList.add("hidden"); $("menu").classList.remove("hidden"); buildMenu(); };
+$("b-menu").onclick = toMenu; $("ov-menu").onclick = toMenu;
+$("b-pause").onclick = () => { S.paused = !S.paused; $("b-pause").textContent = S.paused ? "Resume" : "Pause"; if (!S.paused) loop(S.gen); };
+$("b-speed").onchange = () => { S.opts.speed = $("b-speed").value; save(); };
+window.addEventListener("resize", () => S.st && drawArrow());
+
+(async () => {
+  load();
+  try { NET = new Fish.FishNet(window.FISH_MODEL); } catch (e) { return toast("Couldn't load web/model.js"); }
+  S.meta = await api("/api/meta");
+  buildMenu();
+})();
+</script>
+</body>
+</html>

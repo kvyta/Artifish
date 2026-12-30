@@ -6,25 +6,33 @@ with separate **action heads that read it**.
 
 Everything here was trained on a 2-core CPU in roughly two hours total.
 
-## Quick start
+## Play
 
-```bash
-pip install torch numpy          # CPU torch is fine
-python app.py                    # opens the game in your browser (http://localhost:8765)
-```
+**In the browser, nothing to install.** The game, the bots and the trained network all run in
+JavaScript (`web/fish.js`), with the weights in `web/model.js`. Either:
+
+* open `index.html` directly (double-click it), or
+* put the repo on GitHub and turn on Pages: **Settings → Pages → Build and deployment →
+  Source: Deploy from a branch → Branch: `main`, folder `/ (root)` → Save**. After a minute
+  the game is live at `https://<your-username>.github.io/<repo-name>/`.
 
 The menu page lets you pick play or watch mode, who your teammates and opponents are
 (AI (PPO), AI (belief rules), heuristic bot, random bot), who starts, AI speed, and
 hints (the network's guesses for where each card is, shown as percentages).
-Under Advanced you can choose a checkpoint, the move cap, and a seed.
+Under Advanced you can set the move cap and a seed.
 
 At the table: click an opponent's seat, then a card, to ask. Use the "Claim a set" tab
 to pick a set and assign each card you don't hold to P2 or P4.
 
-Other entry points:
+The JavaScript port was checked against the Python code: replaying the same games gives
+identical network decisions (401 of 401) and belief probabilities within 5e-6.
+
+**Python** (needs `pip install torch numpy` and `checkpoints/final.pt`):
 ```bash
+python app.py                    # serves the same page at http://localhost:8765
 python play.py                   # the original terminal version
 python compare.py ai heuristic --games 200   # head-to-head evaluation
+python export_web.py             # re-export a checkpoint to web/model.js after retraining
 ```
 
 ## Results (300 fresh games each, ± = 1 standard error)
@@ -73,9 +81,13 @@ fish/agent.py     NeuralAgent / BeliefGreedyAgent wrappers for play
 train_belief.py   phase 1: supervised belief training
 train_bc.py       phase 2a: imitation of the belief-greedy teacher
 train_ppo.py      phase 2b: PPO self-play (+ continued belief training)
-app.py + web/index.html   browser game (menu + table)
+index.html        browser game (menu + table); what GitHub Pages serves
+web/fish.js       JavaScript port: engine, tracker, bots, network inference, game session
+web/model.js      trained weights (from export_web.py)
+app.py            optional local server for index.html
+export_web.py     checkpoint -> web/model.js
 play.py compare.py diagnose.py
-checkpoints/      final.pt (play this), bc.pt, belief.pt, v1_ppo.pt, scratch_ppo.pt
+checkpoints/      PyTorch checkpoints (not needed by the website)
 logs/             every training run, numbered in the order it happened
 ```
 
