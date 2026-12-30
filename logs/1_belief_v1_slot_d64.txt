@@ -1,0 +1,36 @@
+data: 18000 train seqs, 900 test seqs in 232s
+TRACKER baseline on test: nll 1.204  acc 0.456
+init: nll 1.606 acc 0.203
+/home/claude/fish/train_belief.py:70: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  print(f"  step {step}/{steps} loss {float(loss):.3f} acc {float(a):.3f}", flush=True)
+  step 100/2250 loss 1.599 acc 0.258
+  step 200/2250 loss 1.548 acc 0.293
+epoch 0: test nll 1.566 acc 0.280  (85s)
+  step 300/2250 loss 1.558 acc 0.287
+  step 400/2250 loss 1.551 acc 0.295
+  step 500/2250 loss 1.561 acc 0.283
+epoch 1: test nll 1.527 acc 0.319  (88s)
+  step 600/2250 loss 1.461 acc 0.359
+  step 700/2250 loss 1.367 acc 0.402
+  step 800/2250 loss 1.334 acc 0.424
+epoch 2: test nll 1.338 acc 0.413  (86s)
+  step 900/2250 loss 1.305 acc 0.431
+  step 1000/2250 loss 1.292 acc 0.430
+  step 1100/2250 loss 1.269 acc 0.443
+epoch 3: test nll 1.310 acc 0.422  (86s)
+  step 1200/2250 loss 1.284 acc 0.430
+  step 1300/2250 loss 1.275 acc 0.441
+  step 1400/2250 loss 1.273 acc 0.438
+epoch 4: test nll 1.302 acc 0.423  (87s)
+  step 1500/2250 loss 1.266 acc 0.442
+  step 1600/2250 loss 1.281 acc 0.438
+epoch 5: test nll 1.297 acc 0.424  (87s)
+  step 1700/2250 loss 1.236 acc 0.458
+  step 1800/2250 loss 1.258 acc 0.446
+  step 1900/2250 loss 1.276 acc 0.432
+epoch 6: test nll 1.295 acc 0.425  (86s)
+  step 2000/2250 loss 1.269 acc 0.436
+  step 2100/2250 loss 1.245 acc 0.453
+  step 2200/2250 loss 1.274 acc 0.438
+epoch 7: test nll 1.295 acc 0.425  (87s)

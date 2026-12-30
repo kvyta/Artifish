@@ -1,0 +1,33 @@
+data: 18000 train seqs, 900 test seqs in 376s
+TRACKER baseline on test: nll 1.204  acc 0.456
+init: nll 1.605 acc 0.212
+  step 100/2250 loss 1.596 acc 0.269
+  step 200/2250 loss 1.557 acc 0.287
+epoch 0: test nll 1.567 acc 0.280  (831s)
+  step 300/2250 loss 1.555 acc 0.288
+  step 400/2250 loss 1.545 acc 0.297
+  step 500/2250 loss 1.394 acc 0.399
+epoch 1: test nll 1.385 acc 0.396  (90s)
+  step 600/2250 loss 1.325 acc 0.424
+  step 700/2250 loss 1.293 acc 0.443
+  step 800/2250 loss 1.303 acc 0.426
+epoch 2: test nll 1.312 acc 0.421  (88s)
+  step 900/2250 loss 1.278 acc 0.435
+  step 1000/2250 loss 1.265 acc 0.442
+  step 1100/2250 loss 1.274 acc 0.436
+epoch 3: test nll 1.301 acc 0.422  (88s)
+  step 1200/2250 loss 1.257 acc 0.441
+  step 1300/2250 loss 1.266 acc 0.441
+  step 1400/2250 loss 1.258 acc 0.447
+epoch 4: test nll 1.292 acc 0.422  (88s)
+  step 1500/2250 loss 1.267 acc 0.440
+  step 1600/2250 loss 1.246 acc 0.446
+epoch 5: test nll 1.287 acc 0.424  (88s)
+  step 1700/2250 loss 1.250 acc 0.448
+  step 1800/2250 loss 1.249 acc 0.446
+  step 1900/2250 loss 1.223 acc 0.461
+epoch 6: test nll 1.286 acc 0.425  (88s)
+  step 2000/2250 loss 1.244 acc 0.450
+  step 2100/2250 loss 1.242 acc 0.449
+  step 2200/2250 loss 1.237 acc 0.453
+epoch 7: test nll 1.286 acc 0.424  (87s)
